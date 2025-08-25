@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Generador Súper Aleatorio (Estilo Caótico)</title>
+  <style>
+    :root{
+      --bg:#0b0f17;--card:#121827;--muted:#94a3b8;--text:#e2e8f0;--accent:#60a5fa;--accent2:#a78bfa;
+      --ok:#34d399;--warn:#f59e0b;--err:#f87171;--shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0b0f17 0%,#0c1222 100%);color:var(--text);font:16px/1.5 system-ui,Segoe UI,Roboto,Helvetica,Arial}
+    .wrap{max-width:1100px;margin:40px auto;padding:24px}
+    .title{font-size:clamp(24px,3.5vw,42px);font-weight:800;letter-spacing:.3px;margin:0 0 10px}
+    .subtitle{color:var(--muted);margin:0 0 22px}
+    .card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:18px 18px 14px;box-shadow:var(--shadow)}
+    .grid{display:grid;gap:16px}
+    @media(min-width:800px){.grid{grid-template-columns:1.1fr .9fr}}
+    label{display:block;font-size:14px;color:var(--muted);margin-bottom:8px}
+    input[type="number"],select,button,.radio-group{width:100%}
+    input[type="number"],select{background:#0e1627;border:1px solid rgba(255,255,255,.08);color:var(--text);border-radius:12px;padding:12px 14px;outline:none}
+    input[type="number"]:focus,select:focus{border-color:var(--accent)}
+    .radio-group{display:flex;gap:10px}
+    .radio{flex:1;background:#0e1627;border:1px solid rgba(255,255,255,.08);border-radius:12px;display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}
+    .radio input{accent-color:var(--accent)}
+    .btns{display:flex;gap:10px;flex-wrap:wrap}
+    button{cursor:pointer;border:0;border-radius:14px;padding:12px 16px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;font-weight:700;box-shadow:var(--shadow)}
+    button.secondary{background:#0e1627;border:1px solid rgba(255,255,255,.12);color:var(--text);font-weight:600}
+    button.ghost{background:transparent;border:1px dashed rgba(255,255,255,.25)}
+    .out{font-family:ui-monospace,Menlo,Consolas,monospace;background:#0a0f1a;border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:14px;min-height:120px;max-height:240px;overflow:auto;white-space:pre-wrap}
+    .badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;margin-left:8px;border:1px solid rgba(255,255,255,.18);color:var(--muted)}
+    .result{font:600 20px ui-monospace,Menlo,Consolas,monospace;background:#0e1726;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;word-break:break-all}
+    .row{display:flex;gap:12px;align-items:center}
+    .row > *{flex:1}
+    .hint{font-size:13px;color:var(--muted)}
+    .status{font-size:13px;margin-top:6px}
+    .status.ok{color:var(--ok)}
+    .status.warn{color:var(--warn)}
+    .status.err{color:var(--err)}
+    .speed{display:flex;align-items:center;gap:10px}
+    .opline{opacity:.9}
+    .muted{color:var(--muted)}
+    .pill{padding:2px 8px;border-radius:999px;background:#0f172a;border:1px solid rgba(255,255,255,.08)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="title">Generador Súper Aleatorio <span class="badge">modo caótico</span></h1>
+    <p class="subtitle">Elige el número de cifras, el signo, y observa las operaciones a gran velocidad.</p>
+
+    <div class="grid">
+      <section class="card">
+        <div class="row">
+          <div>
+            <label>Cantidad de cifras</label>
+            <input id="cifras" type="number" min="1" max="2000" value="8" />
+            <div class="hint">Se usa un BigInt y se normaliza para mantener <span class="pill">cifras</span> constantes.</div>
+          </div>
+          <div>
+            <label>Signo deseado</label>
+            <div class="radio-group">
+              <label class="radio"><input type="radio" name="modo" value="positivo" checked /> Positivo</label>
+              <label class="radio"><input type="radio" name="modo" value="negativo" /> Negativo</label>
+              <label class="radio"><input type="radio" name="modo" value="ambos" /> Ambos</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div class="speed">
+            <label style="margin:0">Velocidad de animación</label>
+            <input id="speed" type="range" min="10" max="200" value="60" />
+            <span class="muted" id="speedLbl">60 ops/s</span>
+          </div>
+          <div class="btns" style="justify-content:flex-end">
+            <button id="btnRun">⚡ Generar</button>
+            <button id="btnStop" class="secondary">⏸️ Pausa</button>
+            <button id="btnClear" class="ghost">🧹 Limpiar</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <label>Resultado</label>
+        <div id="resultado" class="result">—</div>
+        <div id="estado" class="status">Listo.</div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <div style="display:flex;align-items:center;gap:10px;justify-content:space-between">
+        <label>Animación de operaciones</label>
+        <span class="muted">muestra cada paso del proceso</span>
+      </div>
+      <div id="ops" class="out"></div>
+    </section>
+  </div>
+
+  <script>
+    // Utilidades de aleatoriedad seguras (Web Crypto)
+    function randUint32(){
+      const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0];
+    }
+    function randBelow(n){ // 0..n-1
+      if(n<=0) return 0;
+      const limit = Math.floor(0x1_0000_0000 / n) * n;
+      let x; do { x = randUint32(); } while (x >= limit);
+      return x % n;
+    }
+    function randChoice(arr){ return arr[randBelow(arr.length)]; }
+    function randomDigits(len){ // devuelve string de dígitos (sin leading zeros cuando len>1)
+      if(len<=0) return "0";
+      let s = "";
+      while(s.length < len){
+        const chunk = randUint32().toString(); // base 10, 1..10 dígitos
+        s += chunk;
+      }
+      s = s.slice(0, len);
+      if(len>1 && s[0]==='0') s = String(randBelow(9)+1) + s.slice(1);
+      return s;
+    }
+    function randomBigIntWithDigits(d){
+      return BigInt(randomDigits(d));
+    }
+    function normalizeToDigits(bi, d){
+      const s = (bi<0n?(-bi).toString():bi.toString());
+      let t = s.length>d ? s.slice(0,d) : s.padStart(d,'0');
+      let out = BigInt(t);
+      return bi<0n ? -out : out;
+    }
+    function shuffleStringDigits(str){
+      const a = str.split("");
+      for(let i=a.length-1;i>0;i--){
+        const j = randBelow(i+1); [a[i],a[j]] = [a[j],a[i]];
+      }
+      // evitar leading zero si había más de 1 cifra
+      if(a.length>1 && a[0]==='0'){
+        const k = a.findIndex(ch=>ch!=='0');
+        if(k>0){ [a[0],a[k]] = [a[k],a[0]]; }
+      }
+      return a.join("");
+    }
+
+    // Logger de animación
+    const opsEl = document.getElementById('ops');
+    function log(line){
+      const el = document.createElement('div');
+      el.className = 'opline';
+      el.textContent = line;
+      opsEl.appendChild(el);
+      opsEl.scrollTop = opsEl.scrollHeight;
+    }
+    function clearLog(){ opsEl.innerHTML = ""; }
+
+    const resultadoEl = document.getElementById('resultado');
+    const estadoEl = document.getElementById('estado');
+
+    let running = false, timer = null;
+
+    document.getElementById('speed').addEventListener('input', e=>{
+      document.getElementById('speedLbl').textContent = `${e.target.value} ops/s`;
+    });
+
+    document.getElementById('btnClear').addEventListener('click', ()=>{
+      clearLog(); resultadoEl.textContent = '—'; estadoEl.textContent = 'Listo.';
+    });
+
+    document.getElementById('btnStop').addEventListener('click', ()=>{
+      if(!running) return; running = false; clearInterval(timer); estadoEl.textContent = 'Pausado.';
+    });
+
+    document.getElementById('btnRun').addEventListener('click', ()=>{
+      if(running) return; clearLog();
+      const cifras = Math.max(1, Math.min(2000, parseInt(document.getElementById('cifras').value||'8',10)));
+      const modo = [...document.querySelectorAll('input[name="modo"]')].find(r=>r.checked).value;
+      const opsPerSec = parseInt(document.getElementById('speed').value,10);
+      const delay = Math.max(5, Math.floor(1000/opsPerSec));
+
+      running = true; estadoEl.textContent = 'Generando…'; resultadoEl.textContent = '—';
+
+      // Proceso caótico según tu diseño
+      // 1) Número inicial de 30*cifras
+      let bigDigits = cifras*30;
+      if(bigDigits>10000) bigDigits = 10000; // cota para performance extrema
+      let num = randomBigIntWithDigits(bigDigits);
+      log(`Número inicial (${bigDigits} cifras): …${num.toString().slice(-18)} (muestra final)`);
+
+      const ops = ["+","-","*","/"];
+
+      // Creamos una cola de pasos para animar; cada paso es una función y un texto
+      const steps = [];
+
+      // 2) Operaciones aleatorias hasta aproximar
+      const rounds = Math.max(8, Math.min(200, cifras));
+      for(let i=0;i<rounds;i++){
+        const op = randChoice(ops);
+        const otro = BigInt(randBelow(9)+1);
+        steps.push(()=>{
+          const before = num;
+          if(op==="+") num = num + otro;
+          else if(op==="-") num = num - otro;
+          else if(op==="*") num = num * otro;
+          else if(op==="/") num = num / otro; // BigInt division trunc
+          const text = `${before.toString().slice(0,8)}… ${op} ${otro} = ${num.toString().slice(0,8)}…`;
+          log(text);
+        });
+      }
+      // 3) Normalizar a 'cifras'
+      steps.push(()=>{
+        const before = num;
+        num = normalizeToDigits(num, cifras);
+        log(`Normalizar a ${cifras} cifras → ${num}`);
+      });
+
+      // 4) Comprobar signo/mode con repetición si hace falta
+      steps.push(()=>{
+        if(modo==="positivo" && num<0n){ log(`Resultado negativo, repitiendo signo…`); num = -num; }
+        if(modo==="negativo" && num>0n){ log(`Resultado positivo, ajustando a negativo…`); num = -num; }
+        num = normalizeToDigits(num, cifras); // asegura tamaño tras posible cambio de signo
+      });
+
+      // 5) Multiplicar por el día actual N veces (día = 1..31)
+      const day = new Date().getDate();
+      steps.push(()=>{ log(`Multiplicar por el día (${day}) repetido ${day} veces con normalización`); });
+      for(let i=0;i<day;i++){
+        steps.push(()=>{ num = normalizeToDigits(num * BigInt(day), cifras); });
+      }
+
+      // 6) Duplicar, mezclar dígitos de la copia y restar; repetir si signo no coincide
+      steps.push(()=>{ log(`Duplicar y mezclar dígitos en la copia, luego restar (original - copia)`); });
+      const maxShuffleRepeats = 20;
+      for(let i=0;i<maxShuffleRepeats;i++){
+        steps.push(()=>{
+          const s = (num<0n?(-num).toString():num.toString());
+          const mixed = shuffleStringDigits(s);
+          const copia = BigInt(mixed);
+          const before = num;
+          num = num - copia;
+          log(`mix#${i+1}: copy=${mixed} ⇒ resta → ${num}`);
+          // si modo exige positivo/negativo, podemos intentar repetir hasta cumplir
+          if(modo==="positivo" && num<=0n){
+            // revertimos y reintentar con otro mezclado
+            num = before; // volvemos
+          } else if(modo==="negativo" && num>=0n){
+            num = before;
+          }
+        });
+        // Después de cada intento, normalizamos
+        steps.push(()=>{ num = normalizeToDigits(num, cifras); });
+      }
+
+      // 7) Fin → mostrar
+      steps.push(()=>{
+        resultadoEl.textContent = num.toString();
+        const ok = (modo==="ambos") || (modo==="positivo" && num>0n) || (modo==="negativo" && num<0n);
+        estadoEl.textContent = ok ? 'Hecho.' : 'Hecho (no se alcanzó el signo requerido, se muestra el último valor).';
+        estadoEl.className = 'status ' + (ok? 'ok':'warn');
+      });
+
+      // Ejecutar animación
+      let idx = 0;
+      function tick(){
+        if(!running){ clearInterval(timer); return; }
+        try{
+          steps[idx++]?.();
+        }catch(e){
+          console.error(e); estadoEl.textContent = 'Error en la generación'; estadoEl.className = 'status err'; running=false; clearInterval(timer);
+        }
+        if(idx>=steps.length){ running=false; clearInterval(timer); }
+      }
+      timer = setInterval(tick, delay);
+    });
+  </script>
+</body>
+</html>
